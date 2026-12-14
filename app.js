@@ -215,30 +215,19 @@ function render() {
       <div class="ad-card-body">
 
         <div class="pills">
-          <span class="pill">
-            ${escapeHtml(LABELS[ad.category] || "Объявление")}
-          </span>
-
-          <span class="pill city">
-            ${escapeHtml(ad.city)}
-          </span>
+          <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
+          <span class="pill city">${escapeHtml(ad.city)}</span>
         </div>
 
         <h3>${escapeHtml(ad.title)}</h3>
-
-        <p class="ad-excerpt">
-          ${escapeHtml(ad.description)}
-        </p>
+        <p class="ad-excerpt">${escapeHtml(ad.description)}</p>
 
         <div class="ad-meta">
           ${dateLabel(ad.created_at)}
         </div>
 
         <div class="card-actions">
-          <button
-            class="btn btn-outline"
-            data-view="${escapeHtml(ad.id)}"
-          >
+          <button class="btn btn-outline" data-view="${escapeHtml(ad.id)}">
             Открыть
           </button>
         </div>
@@ -268,7 +257,7 @@ function detail(id) {
          href="https://t.me/${encodeURIComponent(telegram)}"
          target="_blank"
          rel="noopener noreferrer">
-         Открыть Telegram
+         Telegram
       </a>
     `);
   }
@@ -281,29 +270,22 @@ function detail(id) {
          href="https://mail.google.com/mail/?view=cm&fs=1&to=${email}"
          target="_blank"
          rel="noopener noreferrer">
-         Открыть Gmail
+         Gmail
       </a>
     `);
   }
 
   $("detailContent").innerHTML = `
     <div class="pills">
-      <span class="pill">
-        ${escapeHtml(LABELS[ad.category] || "Объявление")}
-      </span>
-
-      <span class="pill city">
-        ${escapeHtml(ad.city)}
-      </span>
+      <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
+      <span class="pill city">${escapeHtml(ad.city)}</span>
     </div>
 
     <h2 style="margin-top:14px">
       ${escapeHtml(ad.title)}
     </h2>
 
-    <p class="detail-text">
-      ${escapeHtml(ad.description)}
-    </p>
+    <p class="detail-text">${escapeHtml(ad.description)}</p>
 
     <div class="contact-row">
       ${links.length
@@ -347,7 +329,6 @@ async function publish(event) {
   if (title.length < 5 || description.length < 20) {
     message.textContent =
       "Заголовок — минимум 5 символов, текст — минимум 20.";
-
     return;
   }
 
@@ -369,7 +350,6 @@ async function publish(event) {
   if (!telegram && !email) {
     message.textContent =
       "Укажите хотя бы один контакт: Telegram или электронную почту.";
-
     return;
   }
 
