@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
@@ -27,9 +28,16 @@
   </section>
 
   <section class="search-panel">
-    <label class="field search-field"><span>Поиск</span><input id="searchInput" type="search" placeholder="Ключевые слова или город"></label>
-    <label class="field"><span>Город</span><select id="cityFilter"><option value="">Все города</option></select></label>
-    <label class="field"><span>Категория</span>
+    <label class="field search-field">
+      <span>Поиск</span>
+      <input id="searchInput" type="search" placeholder="Ключевые слова или город">
+    </label>
+    <label class="field">
+      <span>Город</span>
+      <select id="cityFilter"><option value="">Все города</option></select>
+    </label>
+    <label class="field">
+      <span>Категория</span>
       <select id="categoryFilter">
         <option value="">Все объявления</option>
         <option value="mistress">Госпожа ищет раба</option>
@@ -41,14 +49,23 @@
   </section>
 
   <section class="content-head">
-    <div><p class="eyebrow">СООБЩЕСТВО</p><h2>Последние объявления</h2></div>
+    <div>
+      <p class="eyebrow">СООБЩЕСТВО</p>
+      <h2>Последние объявления</h2>
+    </div>
     <span id="resultsCount" class="muted">Загрузка…</span>
   </section>
+
   <div id="notice" class="notice" role="status" hidden></div>
-  <section id="adsGrid" class="ads-grid" aria-live="polite"><div class="loading-card">Загружаем объявления…</div></section>
+  <section id="adsGrid" class="ads-grid" aria-live="polite">
+    <div class="loading-card">Загружаем объявления…</div>
+  </section>
 
   <section class="info-strip">
-    <div><h3>Общайтесь напрямую</h3><p>Указывайте Telegram или почту. Не размещайте чужие фотографии и персональные данные без разрешения.</p></div>
+    <div>
+      <h3>Общайтесь напрямую</h3>
+      <p>Указывайте свой Telegram или электронную почту. Не публикуйте чужие персональные данные без разрешения.</p>
+    </div>
     <div class="age-chip">18+ · Только совершеннолетние</div>
   </section>
 </main>
@@ -62,26 +79,57 @@
 <dialog id="publishDialog" class="modal">
   <form id="publishForm" class="modal-card modal-wide">
     <button type="button" class="close-btn" data-close="publishDialog" aria-label="Закрыть">×</button>
+
     <p class="eyebrow">НОВОЕ ОБЪЯВЛЕНИЕ</p>
     <h2>Опубликовать объявление</h2>
-    <p class="muted small">Регистрация не нужна. Не указывайте чужие контакты и не загружайте чужие фотографии без разрешения.</p>
+    <p class="muted small">Регистрация не нужна. Публиковать объявления могут только совершеннолетние пользователи.</p>
+
     <div class="form-grid">
-      <label class="field"><span>Категория</span>
+      <label class="field">
+        <span>Категория</span>
         <select id="adCategory" required>
           <option value="mistress">Госпожа ищет раба</option>
           <option value="submissive">Раб ищет госпожу</option>
           <option value="other">Другое</option>
         </select>
       </label>
-      <label class="field"><span>Город</span><select id="adCity" required></select></label>
-      <label class="field full-span"><span>Заголовок</span><input id="adTitle" maxlength="90" required placeholder="Краткий заголовок"></label>
-      <label class="field full-span"><span>Текст объявления</span><textarea id="adBody" rows="6" maxlength="4000" required placeholder="Расскажите о себе и о том, кого ищете…"></textarea></label>
-      <label class="field"><span>Telegram (необязательно)</span><input id="adTelegram" maxlength="40" placeholder="@username"></label>
-      <label class="field"><span>Электронная почта (необязательно)</span><input id="adEmail" type="email" maxlength="254" placeholder="name@example.com"></label>
-      <label class="field full-span"><span>Фотография (необязательно, JPG/PNG/WebP до 4 МБ)</span><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp"></label>
-      <label class="field honeypot" aria-hidden="true"><span>Не заполняйте это поле</span><input id="website" tabindex="-1" autocomplete="off"></label>
+
+      <label class="field">
+        <span>Город</span>
+        <select id="adCity" required></select>
+      </label>
+
+      <label class="field full-span">
+        <span>Заголовок</span>
+        <input id="adTitle" maxlength="90" required placeholder="Краткий заголовок">
+      </label>
+
+      <label class="field full-span">
+        <span>Текст объявления</span>
+        <textarea id="adBody" rows="6" maxlength="4000" required placeholder="Расскажите о себе и о том, кого ищете…"></textarea>
+      </label>
+
+      <label class="field">
+        <span>Telegram</span>
+        <input id="adTelegram" maxlength="40" placeholder="@username">
+      </label>
+
+      <label class="field">
+        <span>Gmail или электронная почта</span>
+        <input id="adEmail" type="email" maxlength="254" placeholder="name@gmail.com">
+      </label>
+
+      <label class="field honeypot" aria-hidden="true">
+        <span>Не заполняйте это поле</span>
+        <input id="website" tabindex="-1" autocomplete="off">
+      </label>
     </div>
-    <label class="check-line"><input id="adultConfirm" type="checkbox" required> Мне исполнилось 18 лет, и я согласен(на) с правилами публикации.</label>
+
+    <label class="check-line">
+      <input id="adultConfirm" type="checkbox" required>
+      Мне исполнилось 18 лет, и я согласен(на) с правилами публикации.
+    </label>
+
     <button class="btn btn-primary full" id="publishSubmit" type="submit">Опубликовать</button>
     <p class="form-message" id="publishMessage"></p>
   </form>
@@ -97,20 +145,29 @@
 <dialog id="reportDialog" class="modal">
   <form id="reportForm" class="modal-card">
     <button type="button" class="close-btn" data-close="reportDialog" aria-label="Закрыть">×</button>
-    <p class="eyebrow">ОБРАТНАЯ СВЯЗЬ</p><h2>Пожаловаться</h2>
-    <label class="field"><span>Причина</span>
+    <p class="eyebrow">ОБРАТНАЯ СВЯЗЬ</p>
+    <h2>Пожаловаться</h2>
+
+    <label class="field">
+      <span>Причина</span>
       <select id="reportReason" required>
         <option value="spam">Спам или мошенничество</option>
         <option value="underage">Подозрение на несовершеннолетнего</option>
-        <option value="nonconsensual">Чужие данные или фото без согласия</option>
+        <option value="nonconsensual">Чужие данные без согласия</option>
         <option value="other">Другое нарушение</option>
       </select>
     </label>
-    <label class="field"><span>Комментарий</span><textarea id="reportDetails" rows="3" maxlength="1000"></textarea></label>
+
+    <label class="field">
+      <span>Комментарий</span>
+      <textarea id="reportDetails" rows="3" maxlength="1000"></textarea>
+    </label>
+
     <button class="btn btn-primary full" type="submit">Отправить жалобу</button>
     <p class="form-message" id="reportMessage"></p>
   </form>
 </dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
