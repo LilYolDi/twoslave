@@ -1,321 +1,378 @@
-/*
- TWOSLAVE — публикация без регистрации и входа.
- Вставьте URL и публичный anon/publishable key из Supabase.
- Никогда не используйте service_role/secret key в браузере.
-*/
-const SUPABASE_URL = "PASTE_SUPABASE_PROJECT_URL";
-const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY";
 
-const CITIES = ["Киев","Харьков","Одесса","Днепр","Львов","Запорожье","Кривой Рог","Николаев","Винница","Чернигов","Полтава","Черкассы","Житомир","Сумы","Ровно","Ивано-Франковск","Тернополь","Луцк","Ужгород","Черновцы","Хмельницкий","Кропивницкий","Херсон","Белая Церковь","Кременчуг","Другой город"];
+/* TWOSLAVE — Supabase */
+
+const SUPABASE_URL = "https://idhkhuusihwiaycvjobr.supabase.co";
+const SUPABASE_KEY = "sb_publishable_nTasmO3x813gTroWcbJf_g_KnLXdqUQ";
+
+const CITIES = [
+  "Киев","Харьков","Одесса","Днепр","Львов","Запорожье",
+  "Кривой Рог","Николаев","Винница","Чернигов","Полтава",
+  "Черкассы","Житомир","Сумы","Ровно","Ивано-Франковск",
+  "Тернополь","Луцк","Ужгород","Черновцы","Хмельницкий",
+  "Кропивницкий","Херсон","Белая Церковь","Кременчуг",
+  "Другой город"
+];
 
 const LABELS = {
-  mistress:"Госпожа ищет раба",
-  submissive:"Раб ищет госпожу",
-  other:"Другое"
+  mistress: "Госпожа ищет раба",
+  submissive: "Раб ищет госпожу",
+  other: "Другое"
 };
 
-const MAX_IMAGE = 4 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 
-let db = null, ads = [], reportAdId = null;
+let db = null;
+let ads = [];
+let reportAdId = null;
 
-function escapeHtml(v=""){
-  return String(v).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
 }
 
-function toast(msg){
-  const el=$("toast");
-  el.textContent=msg;
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
   el.classList.add("show");
-  clearTimeout(toast.t);
-  toast.t=setTimeout(()=>el.classList.remove("show"),3200);
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
-function fillCities(){
-  const opts=CITIES.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
-  $("cityFilter").insertAdjacentHTML("beforeend",opts);
-  $("adCity").innerHTML=`<option value="">Выберите город</option>${opts}`;
+function fillCities() {
+  const options = CITIES.map(city =>
+    `<option value="${escapeHtml(city)}">${escapeHtml(city)}</option>`
+  ).join("");
+
+  $("cityFilter").insertAdjacentHTML("beforeend", options);
+  $("adCity").innerHTML =
+    `<option value="">Выберите город</option>${options}`;
 }
 
-function cleanTelegram(v){
-  let x=(v||"").trim().replace(/^https?:\/\/t\.me\//i,"").replace(/^@/,"");
-  return /^[A-Za-z0-9_]{5,32}$/.test(x)?x:"";
+function cleanTelegram(value) {
+  return (value || "")
+    .trim()
+    .replace(/^https?:\/\/t\.me\//i, "")
+    .replace(/^@/, "");
 }
 
-function dateLabel(v){
-  try{
-    return new Date(v).toLocaleDateString("ru-RU",{
-      day:"numeric",month:"long",year:"numeric"
+function validTelegram(value) {
+  return /^[A-Za-z0-9_]{5,32}$/.test(value);
+}
+
+function dateLabel(value) {
+  try {
+    return new Date(value).toLocaleDateString("ru-RU", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
     });
-  }catch{
+  } catch {
     return "";
   }
 }
 
-function show(id){$(id).showModal();}
-function close(id){$(id).close();}
-
-function word(n){
-  let a=n%10,b=n%100;
-  return a===1&&b!==11?"объявление":
-    a>=2&&a<=4&&(b<12||b>14)?"объявления":"объявлений";
+function show(id) {
+  $(id).showModal();
 }
 
-async function init(){
-  $("year").textContent=new Date().getFullYear();
+function close(id) {
+  $(id).close();
+}
+
+function word(number) {
+  const a = number % 10;
+  const b = number % 100;
+
+  if (a === 1 && b !== 11) return "объявление";
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return "объявления";
+  return "объявлений";
+}
+
+async function init() {
+  $("year").textContent = new Date().getFullYear();
+
   fillCities();
 
-  document.querySelectorAll("[data-close]").forEach(b=>{
-    b.addEventListener("click",()=>close(b.dataset.close));
+  document.querySelectorAll("[data-close]").forEach(button => {
+    button.addEventListener("click", () => close(button.dataset.close));
   });
 
-  $("publishOpen").addEventListener("click",()=>{
-    if(!db)return toast("Сначала подключите Supabase.");
+  $("publishOpen").addEventListener("click", () => {
+    if (!db) return toast("Нет подключения к базе данных.");
+
     $("publishForm").reset();
-    $("publishMessage").textContent="";
+    $("publishMessage").textContent = "";
     show("publishDialog");
   });
 
-  $("publishForm").addEventListener("submit",publish);
-  $("reportForm").addEventListener("submit",report);
+  $("publishForm").addEventListener("submit", publish);
+  $("reportForm").addEventListener("submit", report);
 
-  ["searchButton","searchInput","cityFilter","categoryFilter"].forEach(id=>{
-    $(id).addEventListener(id==="searchInput"?"input":"click",render);
-  });
+  $("searchInput").addEventListener("input", render);
+  $("searchButton").addEventListener("click", render);
+  $("cityFilter").addEventListener("change", render);
+  $("categoryFilter").addEventListener("change", render);
 
-  $("cityFilter").addEventListener("change",render);
-  $("categoryFilter").addEventListener("change",render);
-
-  if(!window.supabase||
-     !SUPABASE_URL.startsWith("https://")||
-     SUPABASE_URL.includes("PASTE_")||
-     SUPABASE_ANON_KEY.length<20||
-     SUPABASE_ANON_KEY.includes("PASTE_")){
-
-    $("notice").hidden=false;
-    $("notice").textContent="Сайт пока не подключён к Supabase. В app.js вставьте Project URL и публичный anon/publishable key, а затем выполните SQL из supabase-schema.sql.";
-
-    $("resultsCount").textContent="Нет подключения";
-    $("adsGrid").innerHTML='<div class="empty">После подключения базы здесь появятся объявления. Регистрация посетителям не потребуется.</div>';
+  if (!window.supabase) {
+    showConnectionError("Библиотека Supabase не загрузилась.");
     return;
   }
 
-  db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  await loadAds();
+  try {
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    await loadAds();
+  } catch (error) {
+    showConnectionError(error.message);
+  }
 }
 
-async function loadAds(){
-  $("adsGrid").innerHTML='<div class="loading-card">Загружаем объявления…</div>';
+function showConnectionError(message) {
+  $("notice").hidden = false;
+  $("notice").textContent = "Ошибка подключения: " + message;
+  $("resultsCount").textContent = "Нет подключения";
+  $("adsGrid").innerHTML =
+    '<div class="empty">Не удалось подключиться к базе данных.</div>';
+}
 
-  const {data,error}=await db.from("ads")
-    .select("id,category,city,title,body,telegram,email,image_url,created_at")
-    .eq("status","active")
-    .order("created_at",{ascending:false})
+async function loadAds() {
+  $("adsGrid").innerHTML =
+    '<div class="loading-card">Загружаем объявления…</div>';
+
+  const { data, error } = await db
+    .from("listings")
+    .select("id,category,city,title,description,telegram,email,created_at")
+    .eq("status", "approved")
+    .order("created_at", { ascending: false })
     .limit(100);
 
-  if(error){
-    $("adsGrid").innerHTML=`<div class="empty">Ошибка загрузки: ${escapeHtml(error.message)}</div>`;
-    $("resultsCount").textContent="Ошибка";
+  if (error) {
+    $("adsGrid").innerHTML =
+      `<div class="empty">Ошибка загрузки: ${escapeHtml(error.message)}</div>`;
+    $("resultsCount").textContent = "Ошибка";
     return;
   }
 
-  ads=data||[];
+  $("notice").hidden = true;
+  ads = data || [];
   render();
 }
 
-function render(){
-  if(!db)return;
+function render() {
+  if (!db) return;
 
-  const q=$("searchInput").value.trim().toLocaleLowerCase("ru");
-  const city=$("cityFilter").value;
-  const cat=$("categoryFilter").value;
+  const query = $("searchInput").value.trim().toLocaleLowerCase("ru");
+  const city = $("cityFilter").value;
+  const category = $("categoryFilter").value;
 
-  const rows=ads.filter(a=>
-    (!q||`${a.title} ${a.body} ${a.city}`.toLocaleLowerCase("ru").includes(q))&&
-    (!city||a.city===city)&&
-    (!cat||a.category===cat)
+  const rows = ads.filter(ad =>
+    (!query ||
+      `${ad.title} ${ad.description} ${ad.city}`
+        .toLocaleLowerCase("ru").includes(query)) &&
+    (!city || ad.city === city) &&
+    (!category || ad.category === category)
   );
 
-  $("resultsCount").textContent=`${rows.length} ${word(rows.length)}`;
+  $("resultsCount").textContent =
+    `${rows.length} ${word(rows.length)}`;
 
-  if(!rows.length){
-    $("adsGrid").innerHTML='<div class="empty">Объявлений пока нет. Попробуйте изменить фильтры или вернитесь позже.</div>';
+  if (!rows.length) {
+    $("adsGrid").innerHTML =
+      '<div class="empty">Объявлений пока нет. Попробуйте изменить фильтры или вернитесь позже.</div>';
     return;
   }
 
-  $("adsGrid").innerHTML=rows.map(a=>`
+  $("adsGrid").innerHTML = rows.map(ad => `
     <article class="ad-card">
-      ${a.image_url?`<img class="ad-image" src="${escapeHtml(a.image_url)}" alt="Фото объявления" loading="lazy">`:""}
       <div class="ad-card-body">
         <div class="pills">
-          <span class="pill">${escapeHtml(LABELS[a.category]||"Объявление")}</span>
-          <span class="pill city">${escapeHtml(a.city)}</span>
+          <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
+          <span class="pill city">${escapeHtml(ad.city)}</span>
         </div>
-        <h3>${escapeHtml(a.title)}</h3>
-        <p class="ad-excerpt">${escapeHtml(a.body)}</p>
-        <div class="ad-meta">${dateLabel(a.created_at)}</div>
+
+        <h3>${escapeHtml(ad.title)}</h3>
+        <p class="ad-excerpt">${escapeHtml(ad.description)}</p>
+        <div class="ad-meta">${dateLabel(ad.created_at)}</div>
+
         <div class="card-actions">
-          <button class="btn btn-outline" data-view="${a.id}">Открыть</button>
-          <button class="btn btn-ghost" data-report="${a.id}">Пожаловаться</button>
+          <button class="btn btn-outline" data-view="${escapeHtml(ad.id)}">Открыть</button>
+          <button class="btn btn-ghost" data-report="${escapeHtml(ad.id)}">Пожаловаться</button>
         </div>
       </div>
     </article>
   `).join("");
 
-  $("adsGrid").querySelectorAll("[data-view]").forEach(b=>{
-    b.addEventListener("click",()=>detail(b.dataset.view));
+  $("adsGrid").querySelectorAll("[data-view]").forEach(button => {
+    button.addEventListener("click", () => detail(button.dataset.view));
   });
 
-  $("adsGrid").querySelectorAll("[data-report]").forEach(b=>{
-    b.addEventListener("click",()=>{
-      reportAdId=b.dataset.report;
+  $("adsGrid").querySelectorAll("[data-report]").forEach(button => {
+    button.addEventListener("click", () => {
+      reportAdId = button.dataset.report;
       $("reportForm").reset();
-      $("reportMessage").textContent="";
+      $("reportMessage").textContent = "";
       show("reportDialog");
     });
   });
 }
 
-function detail(id){
-  const a=ads.find(x=>x.id===id);
-  if(!a)return;
+function detail(id) {
+  const ad = ads.find(item => item.id === id);
+  if (!ad) return;
 
-  const tg=cleanTelegram(a.telegram);
-  const links=[];
+  const telegram = cleanTelegram(ad.telegram);
+  const links = [];
 
-  if(tg){
-    links.push(`<a class="btn btn-primary" href="https://t.me/${encodeURIComponent(tg)}" target="_blank" rel="noopener noreferrer">Написать в Telegram</a>`);
+  if (telegram && validTelegram(telegram)) {
+    links.push(`
+      <a class="btn btn-primary"
+         href="https://t.me/${encodeURIComponent(telegram)}"
+         target="_blank"
+         rel="noopener noreferrer">
+         Написать в Telegram
+      </a>
+    `);
   }
 
-  if(a.email){
-    links.push(`<a class="btn btn-outline" href="mailto:${encodeURIComponent(a.email)}">Написать на почту</a>`);
+  if (ad.email) {
+    links.push(`
+      <a class="btn btn-outline"
+         href="mailto:${encodeURIComponent(ad.email)}">
+         Написать на почту
+      </a>
+    `);
   }
 
-  $("detailContent").innerHTML=`
+  $("detailContent").innerHTML = `
     <div class="pills">
-      <span class="pill">${escapeHtml(LABELS[a.category]||"Объявление")}</span>
-      <span class="pill city">${escapeHtml(a.city)}</span>
+      <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
+      <span class="pill city">${escapeHtml(ad.city)}</span>
     </div>
-    <h2 style="margin-top:14px">${escapeHtml(a.title)}</h2>
-    ${a.image_url?`<img class="detail-image" src="${escapeHtml(a.image_url)}" alt="Фото объявления">`:""}
-    <p class="detail-text">${escapeHtml(a.body)}</p>
+
+    <h2 style="margin-top:14px">${escapeHtml(ad.title)}</h2>
+    <p class="detail-text">${escapeHtml(ad.description)}</p>
+
     <div class="contact-row">
-      ${links.length?links.join(""):'<span class="muted small">Автор не указал контакты.</span>'}
+      ${links.length ? links.join("") :
+        '<span class="muted small">Автор не указал контакты.</span>'}
     </div>
-    <p class="detail-owner">Опубликовано: ${dateLabel(a.created_at)} · TWOSLAVE</p>
+
+    <p class="detail-owner">
+      Опубликовано: ${dateLabel(ad.created_at)} · TWOSLAVE
+    </p>
   `;
 
   show("detailDialog");
 }
 
-async function publish(e){
-  e.preventDefault();
-  if(!db)return;
+async function publish(event) {
+  event.preventDefault();
 
-  const msg=$("publishMessage");
-  const title=$("adTitle").value.trim();
-  const body=$("adBody").value.trim();
-  const city=$("adCity").value;
-  const rawTg=$("adTelegram").value.trim();
-  const tg=rawTg?cleanTelegram(rawTg):"";
-  const email=$("adEmail").value.trim();
-  const file=$("adImage").files[0];
+  if (!db) return;
 
-  if($("website").value)return;
+  const message = $("publishMessage");
+  const title = $("adTitle").value.trim();
+  const description = $("adBody").value.trim();
+  const city = $("adCity").value;
+  const category = $("adCategory").value;
 
-  if(title.length<5||body.length<20){
-    msg.textContent="Заголовок — минимум 5 символов, текст — минимум 20.";
+  const rawTelegram = $("adTelegram").value.trim();
+  const telegram = cleanTelegram(rawTelegram);
+  const email = $("adEmail").value.trim();
+
+  if ($("website").value) return;
+
+  if (!$("adultConfirm").checked) {
+    message.textContent = "Подтвердите, что вам исполнилось 18 лет.";
     return;
   }
 
-  if(!city){
-    msg.textContent="Выберите город.";
+  if (title.length < 5 || description.length < 20) {
+    message.textContent =
+      "Заголовок — минимум 5 символов, текст — минимум 20.";
     return;
   }
 
-  if(rawTg&&!tg){
-    msg.textContent="Проверьте Telegram-ник: укажите @username.";
+  if (!city) {
+    message.textContent = "Выберите город.";
     return;
   }
 
-  if(!tg&&!email){
-    msg.textContent="Укажите хотя бы один контакт: Telegram или почту.";
+  if (!["mistress", "submissive", "other"].includes(category)) {
+    message.textContent = "Выберите правильную категорию.";
     return;
   }
 
-  if(file&&file.size>MAX_IMAGE){
-    msg.textContent="Файл больше 4 МБ.";
+  if (rawTelegram && !validTelegram(telegram)) {
+    message.textContent = "Проверьте Telegram-ник.";
     return;
   }
 
-  if(file&&!["image/jpeg","image/png","image/webp"].includes(file.type)){
-    msg.textContent="Разрешены только JPG, PNG или WebP.";
+  if (!telegram && !email) {
+    message.textContent =
+      "Укажите хотя бы один контакт: Telegram или электронную почту.";
     return;
   }
 
-  $("publishSubmit").disabled=true;
-  msg.textContent="Публикуем…";
+  $("publishSubmit").disabled = true;
+  message.textContent = "Отправляем объявление…";
 
-  try{
-    let image_url=null;
+  try {
+    const { error } = await db
+      .from("listings")
+      .insert({
+        category,
+        city,
+        title,
+        description,
+        telegram: telegram || null,
+        email: email || null,
+        status: "pending"
+      });
 
-    if(file){
-      const ext=file.name.split(".").pop().toLowerCase();
-      const path=`public/${crypto.randomUUID()}.${ext}`;
-
-      const {error}=await db.storage.from("ad-images").upload(
-        path,file,{upsert:false,contentType:file.type}
-      );
-
-      if(error)throw error;
-
-      image_url=db.storage.from("ad-images").getPublicUrl(path).data.publicUrl;
-    }
-
-    const {error}=await db.from("ads").insert({
-      category:$("adCategory").value,
-      city,
-      title,
-      body,
-      telegram:tg||null,
-      email:email||null,
-      image_url,
-      status:"active"
-    });
-
-    if(error)throw error;
+    if (error) throw error;
 
     close("publishDialog");
-    toast("Объявление отправлено на публикацию.");
-    await loadAds();
+    toast("Объявление отправлено на модерацию.");
 
-  }catch(err){
-    msg.textContent=err.message||"Не удалось опубликовать объявление.";
-  }finally{
-    $("publishSubmit").disabled=false;
+    $("publishForm").reset();
+
+  } catch (error) {
+    message.textContent =
+      error.message || "Не удалось отправить объявление.";
+  } finally {
+    $("publishSubmit").disabled = false;
   }
 }
 
-async function report(e){
-  e.preventDefault();
-  if(!db)return;
+async function report(event) {
+  event.preventDefault();
 
-  const msg=$("reportMessage");
+  if (!db || !reportAdId) return;
 
-  const {error}=await db.from("reports").insert({
-    ad_id:reportAdId,
-    reason:$("reportReason").value,
-    details:$("reportDetails").value.trim()||null
-  });
+  const message = $("reportMessage");
 
-  if(error){
-    msg.textContent=error.message;
-  }else{
+  try {
+    const { error } = await db
+      .from("reports")
+      .insert({
+        listing_id: reportAdId,
+        reason: $("reportReason").value,
+        details: $("reportDetails").value.trim() || null
+      });
+
+    if (error) throw error;
+
     close("reportDialog");
     toast("Жалоба отправлена.");
+
+  } catch (error) {
+    message.textContent = error.message || "Ошибка отправки жалобы.";
   }
 }
 
-document.addEventListener("DOMContentLoaded",init);
+document.addEventListener("DOMContentLoaded", init);
