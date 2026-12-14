@@ -331,7 +331,7 @@ async function publish(event) {
         description,
         telegram: telegram || null,
         email: email || null,
-        status: "pending"
+        status: "approved"
       });
 
     if (error) throw error;
