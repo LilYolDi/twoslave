@@ -23,7 +23,6 @@ const $ = id => document.getElementById(id);
 
 let db = null;
 let ads = [];
-let reportAdId = null;
 
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -39,8 +38,12 @@ function toast(message) {
   const el = $("toast");
   el.textContent = message;
   el.classList.add("show");
+
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => el.classList.remove("show"), 3200);
+
+  toast.timer = setTimeout(() => {
+    el.classList.remove("show");
+  }, 3200);
 }
 
 function fillCities() {
@@ -49,6 +52,7 @@ function fillCities() {
   ).join("");
 
   $("cityFilter").insertAdjacentHTML("beforeend", options);
+
   $("adCity").innerHTML =
     `<option value="">Выберите город</option>${options}`;
 }
@@ -90,6 +94,7 @@ function word(number) {
 
   if (a === 1 && b !== 11) return "объявление";
   if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return "объявления";
+
   return "объявлений";
 }
 
@@ -99,19 +104,23 @@ async function init() {
   fillCities();
 
   document.querySelectorAll("[data-close]").forEach(button => {
-    button.addEventListener("click", () => close(button.dataset.close));
+    button.addEventListener("click", () => {
+      close(button.dataset.close);
+    });
   });
 
   $("publishOpen").addEventListener("click", () => {
-    if (!db) return toast("Нет подключения к базе данных.");
+    if (!db) {
+      return toast("Нет подключения к базе данных.");
+    }
 
     $("publishForm").reset();
     $("publishMessage").textContent = "";
+
     show("publishDialog");
   });
 
   $("publishForm").addEventListener("submit", publish);
-  $("reportForm").addEventListener("submit", report);
 
   $("searchInput").addEventListener("input", render);
   $("searchButton").addEventListener("click", render);
@@ -124,8 +133,13 @@ async function init() {
   }
 
   try {
-    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
     await loadAds();
+
   } catch (error) {
     showConnectionError(error.message);
   }
@@ -134,7 +148,9 @@ async function init() {
 function showConnectionError(message) {
   $("notice").hidden = false;
   $("notice").textContent = "Ошибка подключения: " + message;
+
   $("resultsCount").textContent = "Нет подключения";
+
   $("adsGrid").innerHTML =
     '<div class="empty">Не удалось подключиться к базе данных.</div>';
 }
@@ -153,26 +169,33 @@ async function loadAds() {
   if (error) {
     $("adsGrid").innerHTML =
       `<div class="empty">Ошибка загрузки: ${escapeHtml(error.message)}</div>`;
+
     $("resultsCount").textContent = "Ошибка";
     return;
   }
 
   $("notice").hidden = true;
+
   ads = data || [];
+
   render();
 }
 
 function render() {
   if (!db) return;
 
-  const query = $("searchInput").value.trim().toLocaleLowerCase("ru");
+  const query = $("searchInput").value
+    .trim()
+    .toLocaleLowerCase("ru");
+
   const city = $("cityFilter").value;
   const category = $("categoryFilter").value;
 
   const rows = ads.filter(ad =>
     (!query ||
       `${ad.title} ${ad.description} ${ad.city}`
-        .toLocaleLowerCase("ru").includes(query)) &&
+        .toLocaleLowerCase("ru")
+        .includes(query)) &&
     (!city || ad.city === city) &&
     (!category || ad.category === category)
   );
@@ -183,45 +206,57 @@ function render() {
   if (!rows.length) {
     $("adsGrid").innerHTML =
       '<div class="empty">Объявлений пока нет. Попробуйте изменить фильтры или вернитесь позже.</div>';
+
     return;
   }
 
   $("adsGrid").innerHTML = rows.map(ad => `
     <article class="ad-card">
       <div class="ad-card-body">
+
         <div class="pills">
-          <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
-          <span class="pill city">${escapeHtml(ad.city)}</span>
+          <span class="pill">
+            ${escapeHtml(LABELS[ad.category] || "Объявление")}
+          </span>
+
+          <span class="pill city">
+            ${escapeHtml(ad.city)}
+          </span>
         </div>
 
         <h3>${escapeHtml(ad.title)}</h3>
-        <p class="ad-excerpt">${escapeHtml(ad.description)}</p>
-        <div class="ad-meta">${dateLabel(ad.created_at)}</div>
+
+        <p class="ad-excerpt">
+          ${escapeHtml(ad.description)}
+        </p>
+
+        <div class="ad-meta">
+          ${dateLabel(ad.created_at)}
+        </div>
 
         <div class="card-actions">
-          <button class="btn btn-outline" data-view="${escapeHtml(ad.id)}">Открыть</button>
-          <button class="btn btn-ghost" data-report="${escapeHtml(ad.id)}">Пожаловаться</button>
+          <button
+            class="btn btn-outline"
+            data-view="${escapeHtml(ad.id)}"
+          >
+            Открыть
+          </button>
         </div>
+
       </div>
     </article>
   `).join("");
 
   $("adsGrid").querySelectorAll("[data-view]").forEach(button => {
-    button.addEventListener("click", () => detail(button.dataset.view));
-  });
-
-  $("adsGrid").querySelectorAll("[data-report]").forEach(button => {
     button.addEventListener("click", () => {
-      reportAdId = button.dataset.report;
-      $("reportForm").reset();
-      $("reportMessage").textContent = "";
-      show("reportDialog");
+      detail(button.dataset.view);
     });
   });
 }
 
 function detail(id) {
   const ad = ads.find(item => item.id === id);
+
   if (!ad) return;
 
   const telegram = cleanTelegram(ad.telegram);
@@ -233,32 +268,47 @@ function detail(id) {
          href="https://t.me/${encodeURIComponent(telegram)}"
          target="_blank"
          rel="noopener noreferrer">
-         Написать в Telegram
+         Открыть Telegram
       </a>
     `);
   }
 
   if (ad.email) {
+    const email = encodeURIComponent(ad.email);
+
     links.push(`
       <a class="btn btn-outline"
-         href="mailto:${encodeURIComponent(ad.email)}">
-         Написать на почту
+         href="https://mail.google.com/mail/?view=cm&fs=1&to=${email}"
+         target="_blank"
+         rel="noopener noreferrer">
+         Открыть Gmail
       </a>
     `);
   }
 
   $("detailContent").innerHTML = `
     <div class="pills">
-      <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
-      <span class="pill city">${escapeHtml(ad.city)}</span>
+      <span class="pill">
+        ${escapeHtml(LABELS[ad.category] || "Объявление")}
+      </span>
+
+      <span class="pill city">
+        ${escapeHtml(ad.city)}
+      </span>
     </div>
 
-    <h2 style="margin-top:14px">${escapeHtml(ad.title)}</h2>
-    <p class="detail-text">${escapeHtml(ad.description)}</p>
+    <h2 style="margin-top:14px">
+      ${escapeHtml(ad.title)}
+    </h2>
+
+    <p class="detail-text">
+      ${escapeHtml(ad.description)}
+    </p>
 
     <div class="contact-row">
-      ${links.length ? links.join("") :
-        '<span class="muted small">Автор не указал контакты.</span>'}
+      ${links.length
+        ? links.join("")
+        : '<span class="muted small">Автор не указал контакты.</span>'}
     </div>
 
     <p class="detail-owner">
@@ -275,6 +325,7 @@ async function publish(event) {
   if (!db) return;
 
   const message = $("publishMessage");
+
   const title = $("adTitle").value.trim();
   const description = $("adBody").value.trim();
   const city = $("adCity").value;
@@ -282,18 +333,21 @@ async function publish(event) {
 
   const rawTelegram = $("adTelegram").value.trim();
   const telegram = cleanTelegram(rawTelegram);
+
   const email = $("adEmail").value.trim();
 
   if ($("website").value) return;
 
   if (!$("adultConfirm").checked) {
-    message.textContent = "Подтвердите, что вам исполнилось 18 лет.";
+    message.textContent =
+      "Подтвердите, что вам исполнилось 18 лет.";
     return;
   }
 
   if (title.length < 5 || description.length < 20) {
     message.textContent =
       "Заголовок — минимум 5 символов, текст — минимум 20.";
+
     return;
   }
 
@@ -315,11 +369,12 @@ async function publish(event) {
   if (!telegram && !email) {
     message.textContent =
       "Укажите хотя бы один контакт: Telegram или электронную почту.";
+
     return;
   }
 
   $("publishSubmit").disabled = true;
-  message.textContent = "Отправляем объявление…";
+  message.textContent = "Публикуем объявление…";
 
   try {
     const { error } = await db
@@ -336,42 +391,20 @@ async function publish(event) {
 
     if (error) throw error;
 
+    await loadAds();
+
     close("publishDialog");
-    toast("Объявление отправлено на модерацию.");
 
     $("publishForm").reset();
 
+    toast("Объявление опубликовано!");
+
   } catch (error) {
     message.textContent =
-      error.message || "Не удалось отправить объявление.";
+      error.message || "Не удалось опубликовать объявление.";
+
   } finally {
     $("publishSubmit").disabled = false;
-  }
-}
-
-async function report(event) {
-  event.preventDefault();
-
-  if (!db || !reportAdId) return;
-
-  const message = $("reportMessage");
-
-  try {
-    const { error } = await db
-      .from("reports")
-      .insert({
-        listing_id: reportAdId,
-        reason: $("reportReason").value,
-        details: $("reportDetails").value.trim() || null
-      });
-
-    if (error) throw error;
-
-    close("reportDialog");
-    toast("Жалоба отправлена.");
-
-  } catch (error) {
-    message.textContent = error.message || "Ошибка отправки жалобы.";
   }
 }
 
