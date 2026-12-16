@@ -20,37 +20,51 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 14px 20px;
+      padding: 14px 21px;
       min-height: 52px;
+      border: 1px solid #e6a5d66b;
       border-radius: 40px;
-      background: #229ED9;
+      background: linear-gradient(120deg, #332039, #a65e9d 55%, #c17bc2);
       color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      font-family: Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      font-family: Manrope, Arial, sans-serif;
       text-decoration: none;
-      box-shadow: 0 4px 18px rgba(0,0,0,.35);
+      box-shadow: 0 5px 22px #df8fc438, inset 0 1px 0 #ffffff30;
       z-index: 99999;
-      transition: transform .2s ease, box-shadow .2s ease;
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
       -webkit-tap-highlight-color: transparent;
     }
+
     .telegram-float:hover {
       transform: translateY(-3px);
-      box-shadow: 0 6px 24px rgba(34,158,217,.4);
+      filter: brightness(1.12);
+      box-shadow: 0 8px 28px #df8fc45c, inset 0 1px 0 #ffffff40;
     }
-    .telegram-float:active { transform: scale(.96); }
+
+    .telegram-float:active {
+      transform: scale(.96);
+    }
+
     .telegram-float svg {
-      width: 24px;
-      height: 24px;
+      width: 23px;
+      height: 23px;
       display: block;
       flex-shrink: 0;
     }
+
     @media (max-width: 600px) {
       .telegram-float {
         right: 15px;
         bottom: 18px;
         padding: 12px 17px;
-        font-size: 14px;
+        min-height: 46px;
+        font-size: 13px;
+      }
+
+      .telegram-float svg {
+        width: 21px;
+        height: 21px;
       }
     }
   </style>
