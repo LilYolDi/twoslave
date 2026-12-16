@@ -1,5 +1,5 @@
 
-/* TWOSLAVE — Supabase + выбор страны и города */
+/* TWOSLAVE — Supabase + страны и города на родных языках */
 
 const SUPABASE_URL = "https://idhkhuusihwiaycvjobr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nTasmO3x813gTroWcbJf_g_KnLXdqUQ";
@@ -7,34 +7,118 @@ const IMAGE_BUCKET = "ad-images";
 const MAX_IMAGE_SIZE = 4 * 1024 * 1024;
 
 const COUNTRIES = {
-  "Украина": "Ukraine",
-  "Россия": "Russia"
+  "Украина": true,
+  "Россия": true
 };
 
 const FALLBACK_CITIES = {
   "Украина": [
-    "Киев", "Харьков", "Одесса", "Днепр", "Львов",
-    "Запорожье", "Кривой Рог", "Николаев", "Винница",
-    "Чернигов", "Полтава", "Черкассы", "Житомир",
-    "Сумы", "Ровно", "Ивано-Франковск", "Тернополь",
-    "Луцк", "Ужгород", "Черновцы", "Хмельницкий",
-    "Кропивницкий", "Херсон", "Белая Церковь",
-    "Кременчуг", "Каменское", "Бровары", "Умань",
-    "Мукачево", "Дрогобыч", "Стрый", "Бердичев"
+    "Київ",
+    "Харків",
+    "Одеса",
+    "Дніпро",
+    "Львів",
+    "Запоріжжя",
+    "Кривий Ріг",
+    "Миколаїв",
+    "Вінниця",
+    "Чернігів",
+    "Полтава",
+    "Черкаси",
+    "Житомир",
+    "Суми",
+    "Рівне",
+    "Івано-Франківськ",
+    "Тернопіль",
+    "Луцьк",
+    "Ужгород",
+    "Чернівці",
+    "Хмельницький",
+    "Кропивницький",
+    "Херсон",
+    "Біла Церква",
+    "Кременчук",
+    "Кам'янське",
+    "Бровари",
+    "Умань",
+    "Мукачево",
+    "Дрогобич",
+    "Стрий",
+    "Бердичів",
+    "Інше місто"
   ],
+
   "Россия": [
-    "Москва", "Санкт-Петербург", "Новосибирск",
-    "Екатеринбург", "Казань", "Нижний Новгород",
-    "Челябинск", "Красноярск", "Самара", "Уфа",
-    "Ростов-на-Дону", "Краснодар", "Омск", "Воронеж",
-    "Пермь", "Волгоград", "Саратов", "Тюмень",
-    "Тольятти", "Ижевск", "Барнаул", "Иркутск",
-    "Хабаровск", "Ярославль", "Владивосток",
-    "Махачкала", "Томск", "Оренбург", "Кемерово",
-    "Новокузнецк", "Рязань", "Астрахань", "Пенза",
-    "Липецк", "Калининград", "Тула", "Курск",
-    "Сочи", "Ставрополь", "Белгород", "Брянск"
+    "Москва",
+    "Санкт-Петербург",
+    "Новосибирск",
+    "Екатеринбург",
+    "Казань",
+    "Нижний Новгород",
+    "Челябинск",
+    "Красноярск",
+    "Самара",
+    "Уфа",
+    "Ростов-на-Дону",
+    "Краснодар",
+    "Омск",
+    "Воронеж",
+    "Пермь",
+    "Волгоград",
+    "Саратов",
+    "Тюмень",
+    "Тольятти",
+    "Ижевск",
+    "Барнаул",
+    "Иркутск",
+    "Хабаровск",
+    "Ярославль",
+    "Владивосток",
+    "Махачкала",
+    "Томск",
+    "Оренбург",
+    "Кемерово",
+    "Новокузнецк",
+    "Рязань",
+    "Астрахань",
+    "Пенза",
+    "Липецк",
+    "Калининград",
+    "Тула",
+    "Курск",
+    "Сочи",
+    "Ставрополь",
+    "Белгород",
+    "Брянск",
+    "Другой город"
   ]
+};
+
+/* Перевод старых украинских названий городов */
+const OLD_UKRAINIAN_CITY_NAMES = {
+  "Киев": "Київ",
+  "Харьков": "Харків",
+  "Одесса": "Одеса",
+  "Днепр": "Дніпро",
+  "Львов": "Львів",
+  "Запорожье": "Запоріжжя",
+  "Кривой Рог": "Кривий Ріг",
+  "Николаев": "Миколаїв",
+  "Винница": "Вінниця",
+  "Чернигов": "Чернігів",
+  "Черкассы": "Черкаси",
+  "Ровно": "Рівне",
+  "Ивано-Франковск": "Івано-Франківськ",
+  "Тернополь": "Тернопіль",
+  "Луцк": "Луцьк",
+  "Ужгород": "Ужгород",
+  "Черновцы": "Чернівці",
+  "Хмельницкий": "Хмельницький",
+  "Кропивницкий": "Кропивницький",
+  "Белая Церковь": "Біла Церква",
+  "Каменское": "Кам'янське",
+  "Дрогобыч": "Дрогобич",
+  "Бердичев": "Бердичів"
 };
 
 const LABELS = {
@@ -47,7 +131,6 @@ const $ = id => document.getElementById(id);
 
 let db = null;
 let ads = [];
-const cityCache = {};
 
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -65,7 +148,9 @@ function toast(message) {
   el.classList.add("show");
 
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => el.classList.remove("show"), 3200);
+  toast.timer = setTimeout(() => {
+    el.classList.remove("show");
+  }, 3200);
 }
 
 function cleanTelegram(value) {
@@ -81,6 +166,7 @@ function validTelegram(value) {
 
 function dateLabel(value) {
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) return "";
 
   return date.toLocaleDateString("ru-RU", {
@@ -103,7 +189,10 @@ function word(number) {
   const b = number % 100;
 
   if (a === 1 && b !== 11) return "объявление";
-  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return "объявления";
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) {
+    return "объявления";
+  }
+
   return "объявлений";
 }
 
@@ -113,53 +202,33 @@ function getImageExtension(file) {
     "image/png": "png",
     "image/webp": "webp"
   };
+
   return types[file.type] || null;
 }
 
-async function getCities(country) {
-  if (!country || !COUNTRIES[country]) return [];
+/* Получение правильного названия города для отображения */
+function displayCity(country, city) {
+  if (!city) return "";
 
-  if (cityCache[country]) return cityCache[country];
-
-  try {
-    const response = await fetch(
-      "https://countriesnow.space/api/v0.1/countries/cities",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          country: COUNTRIES[country]
-        })
-      }
-    );
-
-    if (!response.ok) throw new Error("Не удалось получить города");
-
-    const result = await response.json();
-
-    if (!result.error && Array.isArray(result.data) && result.data.length) {
-      cityCache[country] = [...new Set(result.data)]
-        .filter(city => typeof city === "string" && city.trim())
-        .sort((a, b) => a.localeCompare(b, "ru"));
-
-      return cityCache[country];
-    }
-  } catch (error) {
-    console.warn("Не удалось загрузить список городов:", error);
+  if (country === "Украина") {
+    return OLD_UKRAINIAN_CITY_NAMES[city] || city;
   }
 
-  cityCache[country] = FALLBACK_CITIES[country] || [];
-  return cityCache[country];
+  return city;
 }
 
-async function fillCitySelect(select, country, placeholder, selected = "") {
+/* Список городов берётся из нашего русского/украинского справочника */
+async function getCities(country) {
+  return FALLBACK_CITIES[country] || [];
+}
+
+async function fillCitySelect(select, country, placeholder) {
   select.disabled = true;
-  select.innerHTML = `<option value="">Загружаем города…</option>`;
+  select.innerHTML = '<option value="">Загружаем города…</option>';
 
   if (!country) {
-    select.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>`;
+    select.innerHTML =
+      `<option value="">${escapeHtml(placeholder)}</option>`;
     return;
   }
 
@@ -168,9 +237,7 @@ async function fillCitySelect(select, country, placeholder, selected = "") {
   select.innerHTML =
     `<option value="">${escapeHtml(placeholder)}</option>` +
     cities.map(city => {
-      const safe = escapeHtml(city);
-      const isSelected = city === selected ? " selected" : "";
-      return `<option value="${safe}"${isSelected}>${safe}</option>`;
+      return `<option value="${escapeHtml(city)}">${escapeHtml(city)}</option>`;
     }).join("");
 
   select.disabled = false;
@@ -178,6 +245,7 @@ async function fillCitySelect(select, country, placeholder, selected = "") {
 
 async function changeCountry(countrySelect, citySelect, placeholder) {
   const country = countrySelect.value;
+
   await fillCitySelect(citySelect, country, placeholder);
 }
 
@@ -185,7 +253,9 @@ function init() {
   $("year").textContent = new Date().getFullYear();
 
   document.querySelectorAll("[data-close]").forEach(button => {
-    button.addEventListener("click", () => close(button.dataset.close));
+    button.addEventListener("click", () => {
+      close(button.dataset.close);
+    });
   });
 
   $("countryFilter").addEventListener("change", async () => {
@@ -194,6 +264,7 @@ function init() {
       $("cityFilter"),
       "Все города"
     );
+
     render();
   });
 
@@ -206,12 +277,18 @@ function init() {
   });
 
   $("publishOpen").addEventListener("click", () => {
-    if (!db) return toast("Нет подключения к базе данных.");
+    if (!db) {
+      return toast("Нет подключения к базе данных.");
+    }
 
     $("publishForm").reset();
     $("publishMessage").textContent = "";
-    $("adCity").innerHTML = '<option value="">Сначала выберите страну</option>';
+
+    $("adCity").innerHTML =
+      '<option value="">Сначала выберите страну</option>';
+
     $("adCity").disabled = true;
+
     show("publishDialog");
   });
 
@@ -228,7 +305,11 @@ function init() {
   }
 
   try {
-    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
     loadAds();
   } catch (error) {
     showConnectionError(error.message);
@@ -239,6 +320,7 @@ function showConnectionError(message) {
   $("notice").hidden = false;
   $("notice").textContent = "Ошибка подключения: " + message;
   $("resultsCount").textContent = "Нет подключения";
+
   $("adsGrid").innerHTML =
     '<div class="empty">Не удалось подключиться к базе данных.</div>';
 }
@@ -257,16 +339,20 @@ async function loadAds() {
   if (error) {
     $("adsGrid").innerHTML =
       `<div class="empty">Ошибка загрузки: ${escapeHtml(error.message)}</div>`;
+
     $("resultsCount").textContent = "Ошибка";
     return;
   }
 
   $("notice").hidden = true;
+
   ads = data || [];
 
   // Старые объявления без страны считаем украинскими.
   ads.forEach(ad => {
-    if (!ad.country) ad.country = "Украина";
+    if (!ad.country) {
+      ad.country = "Украина";
+    }
   });
 
   render();
@@ -275,20 +361,31 @@ async function loadAds() {
 function render() {
   if (!db) return;
 
-  const query = $("searchInput").value.trim().toLocaleLowerCase("ru");
+  const query = $("searchInput")
+    .value.trim()
+    .toLocaleLowerCase("ru");
+
   const country = $("countryFilter").value;
   const city = $("cityFilter").value;
   const category = $("categoryFilter").value;
 
-  const rows = ads.filter(ad =>
-    (!query ||
-      `${ad.title} ${ad.description} ${ad.city} ${ad.country}`
-        .toLocaleLowerCase("ru")
-        .includes(query)) &&
-    (!country || ad.country === country) &&
-    (!city || ad.city === city) &&
-    (!category || ad.category === category)
-  );
+  const rows = ads.filter(ad => {
+    const shownCity = displayCity(
+      ad.country || "Украина",
+      ad.city
+    );
+
+    const searchableText =
+      `${ad.title} ${ad.description} ${shownCity} ${ad.country}`
+        .toLocaleLowerCase("ru");
+
+    return (
+      (!query || searchableText.includes(query)) &&
+      (!country || ad.country === country) &&
+      (!city || shownCity === city || ad.city === city) &&
+      (!category || ad.category === category)
+    );
+  });
 
   $("resultsCount").textContent =
     `${rows.length} ${word(rows.length)}`;
@@ -296,45 +393,65 @@ function render() {
   if (!rows.length) {
     $("adsGrid").innerHTML =
       '<div class="empty">Объявлений пока нет. Попробуйте изменить фильтры или вернитесь позже.</div>';
+
     return;
   }
 
-  $("adsGrid").innerHTML = rows.map(ad => `
-    <article class="ad-card">
-      ${ad.image_url ? `
-        <img class="ad-image"
-             src="${escapeHtml(ad.image_url)}"
-             alt="Фотография объявления"
-             loading="lazy">
-      ` : ""}
+  $("adsGrid").innerHTML = rows.map(ad => {
+    const countryName = ad.country || "Украина";
+    const cityName = displayCity(countryName, ad.city);
 
-      <div class="ad-card-body">
-        <div class="pills">
-          <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
-          <span class="pill city">${escapeHtml(ad.country)} · ${escapeHtml(ad.city)}</span>
+    return `
+      <article class="ad-card">
+        ${ad.image_url ? `
+          <img class="ad-image"
+               src="${escapeHtml(ad.image_url)}"
+               alt="Фотография объявления"
+               loading="lazy">
+        ` : ""}
+
+        <div class="ad-card-body">
+          <div class="pills">
+            <span class="pill">
+              ${escapeHtml(LABELS[ad.category] || "Объявление")}
+            </span>
+
+            <span class="pill city">
+              ${escapeHtml(countryName)} · ${escapeHtml(cityName)}
+            </span>
+          </div>
+
+          <h3>${escapeHtml(ad.title)}</h3>
+
+          <p class="ad-excerpt">
+            ${escapeHtml(ad.description)}
+          </p>
+
+          <div class="ad-meta">
+            ${dateLabel(ad.created_at)}
+          </div>
+
+          <div class="card-actions">
+            <button class="btn btn-outline"
+                    data-view="${escapeHtml(ad.id)}">
+              Открыть
+            </button>
+          </div>
         </div>
-
-        <h3>${escapeHtml(ad.title)}</h3>
-        <p class="ad-excerpt">${escapeHtml(ad.description)}</p>
-
-        <div class="ad-meta">${dateLabel(ad.created_at)}</div>
-
-        <div class="card-actions">
-          <button class="btn btn-outline" data-view="${escapeHtml(ad.id)}">
-            Открыть
-          </button>
-        </div>
-      </div>
-    </article>
-  `).join("");
+      </article>
+    `;
+  }).join("");
 
   $("adsGrid").querySelectorAll("[data-view]").forEach(button => {
-    button.addEventListener("click", () => detail(button.dataset.view));
+    button.addEventListener("click", () => {
+      detail(button.dataset.view);
+    });
   });
 }
 
 function detail(id) {
   const ad = ads.find(item => item.id === id);
+
   if (!ad) return;
 
   const telegram = cleanTelegram(ad.telegram);
@@ -345,21 +462,33 @@ function detail(id) {
       <a class="btn btn-primary"
          href="https://t.me/${encodeURIComponent(telegram)}"
          target="_blank"
-         rel="noopener noreferrer">Telegram</a>
+         rel="noopener noreferrer">
+        Telegram
+      </a>
     `);
   }
 
   if (ad.email) {
     links.push(`
       <a class="btn btn-outline"
-         href="mailto:${encodeURIComponent(ad.email)}">Электронная почта</a>
+         href="mailto:${encodeURIComponent(ad.email)}">
+        Электронная почта
+      </a>
     `);
   }
 
+  const countryName = ad.country || "Украина";
+  const cityName = displayCity(countryName, ad.city);
+
   $("detailContent").innerHTML = `
     <div class="pills">
-      <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
-      <span class="pill city">${escapeHtml(ad.country || "Украина")} · ${escapeHtml(ad.city)}</span>
+      <span class="pill">
+        ${escapeHtml(LABELS[ad.category] || "Объявление")}
+      </span>
+
+      <span class="pill city">
+        ${escapeHtml(countryName)} · ${escapeHtml(cityName)}
+      </span>
     </div>
 
     ${ad.image_url ? `
@@ -368,9 +497,13 @@ function detail(id) {
            alt="Фотография объявления">
     ` : ""}
 
-    <h2 style="margin-top:14px">${escapeHtml(ad.title)}</h2>
+    <h2 style="margin-top:14px">
+      ${escapeHtml(ad.title)}
+    </h2>
 
-    <p class="detail-text">${escapeHtml(ad.description)}</p>
+    <p class="detail-text">
+      ${escapeHtml(ad.description)}
+    </p>
 
     <div class="contact-row">
       ${links.length
@@ -388,6 +521,7 @@ function detail(id) {
 
 async function publish(event) {
   event.preventDefault();
+
   if (!db) return;
 
   const message = $("publishMessage");
@@ -406,13 +540,16 @@ async function publish(event) {
   if ($("website").value) return;
 
   if (!$("adultConfirm").checked) {
-    message.textContent = "Подтвердите, что вам исполнилось 18 лет.";
+    message.textContent =
+      "Подтвердите, что вам исполнилось 18 лет.";
+
     return;
   }
 
   if (title.length < 5 || description.length < 20) {
     message.textContent =
       "Заголовок — минимум 5 символов, текст — минимум 20.";
+
     return;
   }
 
@@ -421,8 +558,8 @@ async function publish(event) {
     return;
   }
 
-  if (!city) {
-    message.textContent = "Выберите город.";
+  if (!FALLBACK_CITIES[country].includes(city)) {
+    message.textContent = "Выберите город из списка.";
     return;
   }
 
@@ -439,6 +576,7 @@ async function publish(event) {
   if (!telegram && !email) {
     message.textContent =
       "Укажите хотя бы один контакт: Telegram или электронную почту.";
+
     return;
   }
 
@@ -449,12 +587,15 @@ async function publish(event) {
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
-      message.textContent = "Фотография должна быть не больше 4 МБ.";
+      message.textContent =
+        "Фотография должна быть не больше 4 МБ.";
+
       return;
     }
   }
 
   $("publishSubmit").disabled = true;
+
   message.textContent = file
     ? "Загружаем фотографию и публикуем объявление…"
     : "Публикуем объявление…";
@@ -466,7 +607,9 @@ async function publish(event) {
 
     if (file) {
       const extension = getImageExtension(file);
-      uploadedPath = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+      uploadedPath =
+        `${Date.now()}-${crypto.randomUUID()}.${extension}`;
 
       const { error: uploadError } = await db.storage
         .from(IMAGE_BUCKET)
@@ -502,15 +645,23 @@ async function publish(event) {
     if (error) throw error;
 
     await loadAds();
+
     close("publishDialog");
+
     $("publishForm").reset();
-    $("adCity").innerHTML = '<option value="">Сначала выберите страну</option>';
+
+    $("adCity").innerHTML =
+      '<option value="">Сначала выберите страну</option>';
+
     $("adCity").disabled = true;
+
     toast("Объявление опубликовано!");
 
   } catch (error) {
     if (uploadedPath) {
-      await db.storage.from(IMAGE_BUCKET).remove([uploadedPath]);
+      await db.storage
+        .from(IMAGE_BUCKET)
+        .remove([uploadedPath]);
     }
 
     message.textContent =
