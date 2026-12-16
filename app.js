@@ -1,19 +1,41 @@
 
-/* TWOSLAVE — Supabase */
+/* TWOSLAVE — Supabase + выбор страны и города */
 
 const SUPABASE_URL = "https://idhkhuusihwiaycvjobr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_nTasmO3x813gTroWcbJf_g_KnLXdqUQ";
 const IMAGE_BUCKET = "ad-images";
 const MAX_IMAGE_SIZE = 4 * 1024 * 1024;
 
-const CITIES = [
-  "Киев","Харьков","Одесса","Днепр","Львов","Запорожье",
-  "Кривой Рог","Николаев","Винница","Чернигов","Полтава",
-  "Черкассы","Житомир","Сумы","Ровно","Ивано-Франковск",
-  "Тернополь","Луцк","Ужгород","Черновцы","Хмельницкий",
-  "Кропивницкий","Херсон","Белая Церковь","Кременчуг",
-  "Другой город"
-];
+const COUNTRIES = {
+  "Украина": "Ukraine",
+  "Россия": "Russia"
+};
+
+const FALLBACK_CITIES = {
+  "Украина": [
+    "Киев", "Харьков", "Одесса", "Днепр", "Львов",
+    "Запорожье", "Кривой Рог", "Николаев", "Винница",
+    "Чернигов", "Полтава", "Черкассы", "Житомир",
+    "Сумы", "Ровно", "Ивано-Франковск", "Тернополь",
+    "Луцк", "Ужгород", "Черновцы", "Хмельницкий",
+    "Кропивницкий", "Херсон", "Белая Церковь",
+    "Кременчуг", "Каменское", "Бровары", "Умань",
+    "Мукачево", "Дрогобыч", "Стрый", "Бердичев"
+  ],
+  "Россия": [
+    "Москва", "Санкт-Петербург", "Новосибирск",
+    "Екатеринбург", "Казань", "Нижний Новгород",
+    "Челябинск", "Красноярск", "Самара", "Уфа",
+    "Ростов-на-Дону", "Краснодар", "Омск", "Воронеж",
+    "Пермь", "Волгоград", "Саратов", "Тюмень",
+    "Тольятти", "Ижевск", "Барнаул", "Иркутск",
+    "Хабаровск", "Ярославль", "Владивосток",
+    "Махачкала", "Томск", "Оренбург", "Кемерово",
+    "Новокузнецк", "Рязань", "Астрахань", "Пенза",
+    "Липецк", "Калининград", "Тула", "Курск",
+    "Сочи", "Ставрополь", "Белгород", "Брянск"
+  ]
+};
 
 const LABELS = {
   mistress: "Госпожа ищет раба",
@@ -25,6 +47,7 @@ const $ = id => document.getElementById(id);
 
 let db = null;
 let ads = [];
+const cityCache = {};
 
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -43,16 +66,6 @@ function toast(message) {
 
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove("show"), 3200);
-}
-
-function fillCities() {
-  const options = CITIES.map(city =>
-    `<option value="${escapeHtml(city)}">${escapeHtml(city)}</option>`
-  ).join("");
-
-  $("cityFilter").insertAdjacentHTML("beforeend", options);
-  $("adCity").innerHTML =
-    `<option value="">Выберите город</option>${options}`;
 }
 
 function cleanTelegram(value) {
@@ -103,45 +116,93 @@ function getImageExtension(file) {
   return types[file.type] || null;
 }
 
-async function uploadImage(file) {
-  if (!file) return null;
+async function getCities(country) {
+  if (!country || !COUNTRIES[country]) return [];
 
-  const extension = getImageExtension(file);
+  if (cityCache[country]) return cityCache[country];
 
-  if (!extension) {
-    throw new Error("Разрешены только JPG, PNG и WebP.");
+  try {
+    const response = await fetch(
+      "https://countriesnow.space/api/v0.1/countries/cities",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          country: COUNTRIES[country]
+        })
+      }
+    );
+
+    if (!response.ok) throw new Error("Не удалось получить города");
+
+    const result = await response.json();
+
+    if (!result.error && Array.isArray(result.data) && result.data.length) {
+      cityCache[country] = [...new Set(result.data)]
+        .filter(city => typeof city === "string" && city.trim())
+        .sort((a, b) => a.localeCompare(b, "ru"));
+
+      return cityCache[country];
+    }
+  } catch (error) {
+    console.warn("Не удалось загрузить список городов:", error);
   }
 
-  if (file.size > MAX_IMAGE_SIZE) {
-    throw new Error("Фотография должна быть не больше 4 МБ.");
-  }
-
-  const filePath =
-    `${Date.now()}-${crypto.randomUUID()}.${extension}`;
-
-  const { error } = await db.storage
-    .from(IMAGE_BUCKET)
-    .upload(filePath, file, {
-      cacheControl: "3600",
-      upsert: false,
-      contentType: file.type
-    });
-
-  if (error) throw error;
-
-  const { data } = db.storage
-    .from(IMAGE_BUCKET)
-    .getPublicUrl(filePath);
-
-  return data.publicUrl;
+  cityCache[country] = FALLBACK_CITIES[country] || [];
+  return cityCache[country];
 }
 
-async function init() {
+async function fillCitySelect(select, country, placeholder, selected = "") {
+  select.disabled = true;
+  select.innerHTML = `<option value="">Загружаем города…</option>`;
+
+  if (!country) {
+    select.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>`;
+    return;
+  }
+
+  const cities = await getCities(country);
+
+  select.innerHTML =
+    `<option value="">${escapeHtml(placeholder)}</option>` +
+    cities.map(city => {
+      const safe = escapeHtml(city);
+      const isSelected = city === selected ? " selected" : "";
+      return `<option value="${safe}"${isSelected}>${safe}</option>`;
+    }).join("");
+
+  select.disabled = false;
+}
+
+async function changeCountry(countrySelect, citySelect, placeholder) {
+  const country = countrySelect.value;
+  await fillCitySelect(citySelect, country, placeholder);
+}
+
+function init() {
   $("year").textContent = new Date().getFullYear();
-  fillCities();
 
   document.querySelectorAll("[data-close]").forEach(button => {
     button.addEventListener("click", () => close(button.dataset.close));
+  });
+
+  $("countryFilter").addEventListener("change", async () => {
+    await changeCountry(
+      $("countryFilter"),
+      $("cityFilter"),
+      "Все города"
+    );
+    render();
+  });
+
+  $("adCountry").addEventListener("change", async () => {
+    await changeCountry(
+      $("adCountry"),
+      $("adCity"),
+      "Выберите город"
+    );
   });
 
   $("publishOpen").addEventListener("click", () => {
@@ -149,6 +210,8 @@ async function init() {
 
     $("publishForm").reset();
     $("publishMessage").textContent = "";
+    $("adCity").innerHTML = '<option value="">Сначала выберите страну</option>';
+    $("adCity").disabled = true;
     show("publishDialog");
   });
 
@@ -166,7 +229,7 @@ async function init() {
 
   try {
     db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    await loadAds();
+    loadAds();
   } catch (error) {
     showConnectionError(error.message);
   }
@@ -186,7 +249,7 @@ async function loadAds() {
 
   const { data, error } = await db
     .from("listings")
-    .select("id,category,city,title,description,telegram,email,created_at,image_url")
+    .select("id,country,category,city,title,description,telegram,email,created_at,image_url")
     .eq("status", "approved")
     .order("created_at", { ascending: false })
     .limit(100);
@@ -200,6 +263,12 @@ async function loadAds() {
 
   $("notice").hidden = true;
   ads = data || [];
+
+  // Старые объявления без страны считаем украинскими.
+  ads.forEach(ad => {
+    if (!ad.country) ad.country = "Украина";
+  });
+
   render();
 }
 
@@ -207,14 +276,16 @@ function render() {
   if (!db) return;
 
   const query = $("searchInput").value.trim().toLocaleLowerCase("ru");
+  const country = $("countryFilter").value;
   const city = $("cityFilter").value;
   const category = $("categoryFilter").value;
 
   const rows = ads.filter(ad =>
     (!query ||
-      `${ad.title} ${ad.description} ${ad.city}`
+      `${ad.title} ${ad.description} ${ad.city} ${ad.country}`
         .toLocaleLowerCase("ru")
         .includes(query)) &&
+    (!country || ad.country === country) &&
     (!city || ad.city === city) &&
     (!category || ad.category === category)
   );
@@ -240,7 +311,7 @@ function render() {
       <div class="ad-card-body">
         <div class="pills">
           <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
-          <span class="pill city">${escapeHtml(ad.city)}</span>
+          <span class="pill city">${escapeHtml(ad.country)} · ${escapeHtml(ad.city)}</span>
         </div>
 
         <h3>${escapeHtml(ad.title)}</h3>
@@ -288,7 +359,7 @@ function detail(id) {
   $("detailContent").innerHTML = `
     <div class="pills">
       <span class="pill">${escapeHtml(LABELS[ad.category] || "Объявление")}</span>
-      <span class="pill city">${escapeHtml(ad.city)}</span>
+      <span class="pill city">${escapeHtml(ad.country || "Украина")} · ${escapeHtml(ad.city)}</span>
     </div>
 
     ${ad.image_url ? `
@@ -323,6 +394,7 @@ async function publish(event) {
 
   const title = $("adTitle").value.trim();
   const description = $("adBody").value.trim();
+  const country = $("adCountry").value;
   const city = $("adCity").value;
   const category = $("adCategory").value;
 
@@ -341,6 +413,11 @@ async function publish(event) {
   if (title.length < 5 || description.length < 20) {
     message.textContent =
       "Заголовок — минимум 5 символов, текст — минимум 20.";
+    return;
+  }
+
+  if (!Object.prototype.hasOwnProperty.call(COUNTRIES, country)) {
+    message.textContent = "Выберите страну.";
     return;
   }
 
@@ -411,6 +488,7 @@ async function publish(event) {
     const { error } = await db
       .from("listings")
       .insert({
+        country,
         category,
         city,
         title,
@@ -426,6 +504,8 @@ async function publish(event) {
     await loadAds();
     close("publishDialog");
     $("publishForm").reset();
+    $("adCity").innerHTML = '<option value="">Сначала выберите страну</option>';
+    $("adCity").disabled = true;
     toast("Объявление опубликовано!");
 
   } catch (error) {
