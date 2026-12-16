@@ -34,23 +34,17 @@
       transition: transform .2s ease, box-shadow .2s ease;
       -webkit-tap-highlight-color: transparent;
     }
-
     .telegram-float:hover {
       transform: translateY(-3px);
       box-shadow: 0 6px 24px rgba(34,158,217,.4);
     }
-
-    .telegram-float:active {
-      transform: scale(.96);
-    }
-
+    .telegram-float:active { transform: scale(.96); }
     .telegram-float svg {
       width: 24px;
       height: 24px;
       display: block;
       flex-shrink: 0;
     }
-
     @media (max-width: 600px) {
       .telegram-float {
         right: 15px;
@@ -160,6 +154,12 @@
         <textarea id="adBody" rows="6" maxlength="4000" required placeholder="Расскажите о себе и о том, кого ищете…"></textarea>
       </label>
 
+      <label class="field full-span">
+        <span>Фотография (необязательно)</span>
+        <input id="adImage" type="file" accept="image/jpeg,image/png,image/webp">
+        <span class="muted small">JPG, PNG или WebP. Максимальный размер — 4 МБ.</span>
+      </label>
+
       <label class="field">
         <span>Telegram</span>
         <input id="adTelegram" maxlength="40" placeholder="@username">
@@ -221,15 +221,12 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<!-- Кнопка Telegram чат -->
-<a
-  class="telegram-float"
-  href="https://t.me/Y_FETISH"
-  target="_blank"
-  rel="noopener noreferrer"
-  aria-label="Telegram чат"
-  title="Telegram чат"
->
+<a class="telegram-float"
+   href="https://t.me/Y_FETISH"
+   target="_blank"
+   rel="noopener noreferrer"
+   aria-label="Telegram чат"
+   title="Telegram чат">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path fill="currentColor"
       d="M9.04 15.47 8.67 20.7c.53 0 .76-.23 1.04-.5l2.5-2.4 5.18 3.79c.95.53 1.62.25 1.86-.88l3.38-15.85c.3-1.4-.5-1.95-1.4-1.58L1.7 10.08c-1.36.53-1.34 1.27-.23 1.6l5 1.56L18.1 5.8c.55-.36 1.05-.16.64.2z"/>
