@@ -66,7 +66,7 @@
 <main>
   <section class="hero">
     <div>
-      <p class="eyebrow">ДОСКА ОБЪЯВЛЕНИЙ · УКРАИНА</p>
+      <p class="eyebrow">ДОСКА ОБЪЯВЛЕНИЙ · УКРАИНА И РОССИЯ</p>
       <h1>Найди своё <span>объявление</span></h1>
       <p class="hero-sub">Публикуйте объявления и связывайтесь напрямую через Telegram или электронную почту.</p>
     </div>
@@ -78,10 +78,23 @@
       <span>Поиск</span>
       <input id="searchInput" type="search" placeholder="Ключевые слова или город">
     </label>
+
     <label class="field">
-      <span>Город</span>
-      <select id="cityFilter"><option value="">Все города</option></select>
+      <span>Выберите страну</span>
+      <select id="countryFilter">
+        <option value="">Все страны</option>
+        <option value="Украина">🇺🇦 Украина</option>
+        <option value="Россия">🇷🇺 Россия</option>
+      </select>
     </label>
+
+    <label class="field">
+      <span>Выберите город</span>
+      <select id="cityFilter" disabled>
+        <option value="">Сначала выберите страну</option>
+      </select>
+    </label>
+
     <label class="field">
       <span>Категория</span>
       <select id="categoryFilter">
@@ -91,6 +104,7 @@
         <option value="other">Другое</option>
       </select>
     </label>
+
     <button class="btn btn-primary" id="searchButton">Найти</button>
   </section>
 
@@ -140,8 +154,19 @@
       </label>
 
       <label class="field">
-        <span>Город</span>
-        <select id="adCity" required></select>
+        <span>Выберите страну</span>
+        <select id="adCountry" required>
+          <option value="">Выберите страну</option>
+          <option value="Украина">🇺🇦 Украина</option>
+          <option value="Россия">🇷🇺 Россия</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Выберите город</span>
+        <select id="adCity" required disabled>
+          <option value="">Сначала выберите страну</option>
+        </select>
       </label>
 
       <label class="field full-span">
